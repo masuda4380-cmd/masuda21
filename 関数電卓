@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>サイエンティフィック計算機</title>
+  <style>
+    /* Reset default styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    .calculator {
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+      width: 420px;
+    }
+
+    .display {
+      width: 100%;
+      height: 60px;
+      background: #e9ecef;
+      color: #333;
+      font-size: 2rem;
+      text-align: right;
+      padding: 10px;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 12px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 4px;
+      background: #f0f0f0;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #e0e0e0;
+    }
+
+    .operator {
+      background: #ffc107;
+      color: #fff;
+    }
+    .operator:hover {
+      background: #e0a800;
+    }
+
+    .function {
+      background: #17a2b8;
+      color: #fff;
+    }
+    .function:hover {
+      background: #138496;
+    }
+
+    .constant {
+      background: #6f42c1;
+      color: #fff;
+    }
+    .constant:hover {
+      background: #5936a2;
+    }
+
+    .control {
+      background: #dc3545;
+      color: #fff;
+    }
+    .control:hover {
+      background: #c82333;
+    }
+
+    .equals {
+      background: #28a745;
+      color: #fff;
+    }
+    .equals:hover {
+      background: #218838;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div id="display" class="display">0</div>
+    <div class="buttons">
+      <!-- Row 1: Clear, Backspace, parentheses, constants -->
+      <button class="control" onclick="clearDisplay()">C</button>
+      <button class="control" onclick="backspace()">⌫</button>
+      <button onclick="appendInput('(')">(</button>
+      <button onclick="appendInput(')')">)</button>
+      <button class="constant" onclick="appendInput('pi')">π</button>
+      <button class="constant" onclick="appendInput('e')">e</button>
+
+      <!-- Row 2: numbers and root, power -->
+      <button onclick="appendInput('7')">7</button>
+      <button onclick="appendInput('8')">8</button>
+      <button onclick="appendInput('9')">9</button>
+      <button class="operator" onclick="appendOperator('/')">÷</button>
+      <button class="function" onclick="appendFunction('sqrt(')">√</button>
+      <button class="operator" onclick="appendOperator('^')">^</button>
+
+      <!-- Row 3: numbers and trig functions -->
+      <button onclick="appendInput('4')">4</button>
+      <button onclick="appendInput('5')">5</button>
+      <button onclick="appendInput('6')">6</button>
+      <button class="operator" onclick="appendOperator('*')">×</button>
+      <button class="function" onclick="appendFunction('sin(')">sin</button>
+      <button class="function" onclick="appendFunction('cos(')">cos</button>
+
+      <!-- Row 4: numbers and trig/log functions -->
+      <button onclick="appendInput('1')">1</button>
+      <button onclick="appendInput('2')">2</button>
+      <button onclick="appendInput('3')">3</button>
+      <button class="operator" onclick="appendOperator('-')">−</button>
+      <button class="function" onclick="appendFunction('tan(')">tan</button>
+      <button class="function" onclick="appendFunction('log(')">log</button>
+
+      <!-- Row 5: zero, decimal, equals, plus, ln, nth root -->
+      <button onclick="appendInput('0')">0</button>
+      <button onclick="appendInput('.')">.</button>
+      <button class="equals" onclick="calculateResult()">=</button>
+      <button class="operator" onclick="appendOperator('+')">＋</button>
+      <button class="function" onclick="appendFunction('ln(')">ln</button>
+      <button class="function" onclick="appendFunction('nthRoot(')">nthRoot</button>
+    </div>
+  </div>
+
+  <script>
+    // Current input stored as a string
+    let currentInput = "";
+
+    // Custom functions for evaluation
+    function factorial(n) {
+      if (n < 0) return NaN;
+      if (n === 0 || n === 1) return 1;
+      let result = 1;
+      for (let i = 2; i <= n; i++) {
+        result *= i;
+      }
+      return result;
+    }
+
+    function nthRoot(a, b) {
+      return Math.pow(a, 1 / b);
+    }
+
+    // Ensure Math.log10 exists
+    if (!Math.log10) {
+      Math.log10 = function(x) {
+        return Math.log(x) / Math.LN10;
+      };
+    }
+
+    /**
+     * Updates the display with the current input, showing 0 when empty.
+     */
+    function updateDisplay() {
+      const display = document.getElementById('display');
+      display.textContent = currentInput === "" ? '0' : currentInput;
+    }
+
+    /**
+     * Append a digit, decimal point or constant to the current input.
+     * @param {string} value - The value to append.
+     */
+    function appendInput(value) {
+      currentInput += value;
+      updateDisplay();
+    }
+
+    /**
+     * Append an operator to the current input, ensuring there are no duplicate operators.
+     * @param {string} operator - An operator such as '+', '-', '*', '/', '^'.
+     */
+    function appendOperator(operator) {
+      if (currentInput === "" && operator !== '-') {
+        return;
+      }
+      const lastChar = currentInput.slice(-1);
+      if ('+-*/^'.includes(lastChar)) {
+        // Replace the last operator with the new one
+        currentInput = currentInput.slice(0, -1) + operator;
+      } else {
+        currentInput += operator;
+      }
+      updateDisplay();
+    }
+
+    /**
+     * Append a function with an opening parenthesis to the current input.
+     * @param {string} func - The function to append, e.g., 'sqrt(', 'sin('.
+     */
+    function appendFunction(func) {
+      currentInput += func;
+      updateDisplay();
+    }
+
+    /**
+     * Remove the last character of the current input (backspace).
+     */
+    function backspace() {
+      currentInput = currentInput.slice(0, -1);
+      updateDisplay();
+    }
+
+    /**
+     * Clear the display completely.
+     */
+    function clearDisplay() {
+      currentInput = "";
+      updateDisplay();
+    }
+
+    /**
+     * Prepares and evaluates the arithmetic/scientific expression stored in currentInput.
+     */
+    function calculateResult() {
+      if (currentInput === "") {
+        return;
+      }
+      try {
+        let expression = currentInput;
+        // Replace '^' with '**' to support exponentiation
+        expression = expression.replace(/\^/g, '**');
+        // Replace factorial notation (e.g. 5!) with function call
+        expression = expression.replace(/(\d+)\!/g, 'factorial($1)');
+        // Evaluate the expression in a safe context with provided functions
+        const result = new Function('sqrt','sin','cos','tan','log','ln','nthRoot','pi','e','factorial','nthRootFunc','pow','return ' + expression + ';')(
+          Math.sqrt,
+          Math.sin,
+          Math.cos,
+          Math.tan,
+          Math.log10,
+          Math.log,
+          nthRoot,
+          Math.PI,
+          Math.E,
+          factorial,
+          nthRoot,
+          Math.pow
+        );
+        currentInput = result.toString();
+        updateDisplay();
+      } catch (e) {
+        alert('式が無効です');
+      }
+    }
+
+    /**
+     * Keyboard support for common keys: numbers, decimal, operators, parentheses,
+     * exponent, Enter (evaluate), Backspace (delete) and Escape (clear).
+     */
+    document.addEventListener('keydown', (event) => {
+      const { key } = event;
+      // Ignore key presses when focus is inside an input element (if any)
+      if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
+        return;
+      }
+      // Numeric keys
+      if (/^[0-9]$/.test(key)) {
+        appendInput(key);
+        return;
+      }
+      // Decimal point
+      if (key === '.') {
+        appendInput('.');
+        return;
+      }
+      // Operators and exponent
+      if (['+', '-', '*', '/', '^'].includes(key)) {
+        appendOperator(key);
+        return;
+      }
+      // Parentheses
+      if (key === '(' || key === ')') {
+        appendInput(key);
+        return;
+      }
+      // Enter or = to evaluate
+      if (key === 'Enter' || key === '=') {
+        calculateResult();
+        return;
+      }
+      // Backspace deletes last character
+      if (key === 'Backspace') {
+        backspace();
+        return;
+      }
+      // Escape clears the input
+      if (key === 'Escape') {
+        clearDisplay();
+      }
+    });
+  </script>
+</body>
+</html>
